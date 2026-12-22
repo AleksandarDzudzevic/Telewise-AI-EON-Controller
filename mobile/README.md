@@ -10,6 +10,23 @@ Use Node 24 and run `npm ci` here. Run `npm test`, `npx tsc --noEmit` and `npm r
 - For Android, install JDK 21 and the Android SDK, enable USB debugging and authorize the computer. Run `npx expo run:android --device`.
 - On subsequent launches use `npx expo start --dev-client` with the phone on the same network. Regenerate the native projects when changing native configuration or dependencies. Keep signing settings and keys local.
 
+## Xcode 26.3 compatibility
+
+On the development Mac, run `node scripts/xcode-26.3.mjs` after `npm ci` and before the first iOS build. It adjusts one synchronous closure in the installed ExpoModulesJSI 58.0.24 source for Swift 6.2. It checks the exact dependency version and source before writing. Remove the workaround when the toolchain or dependency is upgraded.
+
+If Xcode reports iOS 26.2 missing even after installation, compare `xcrun simctl runtime list` with `xcrun simctl runtime match list`. The tested SDK build 23C57 expected a different runtime from the installed 23C52. Only for this mismatch, with no existing user override, run the following in a subshell. The temporary mapping applies to other Xcode builds while active.
+
+```sh
+(
+  set -e
+  xcrun simctl runtime match set iphoneos26.2 23C52
+  trap 'xcrun simctl runtime match set iphoneos26.2 --default' EXIT
+  npx expo run:ios --device
+)
+```
+
+If an earlier failed build cached an empty ExpoModulesJSI framework, use a fresh Derived Data directory for Telewise and rebuild. An unsigned device build verifies compilation only. Installing on a physical phone needs a valid local development identity and a trusted device.
+
 ## Real-device checklist
 
 Repeat independently on each phone. Record the OS, build and pass or fail for each step. Keep PINs, keys and network addresses out of reports.

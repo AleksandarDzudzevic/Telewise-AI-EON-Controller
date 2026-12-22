@@ -9,7 +9,7 @@ try{
  await p.goto('https://epg.sbb.rs/',{waitUntil:'domcontentloaded'})
  await p.locator('.channel-title').first().waitFor()
  mkdirSync('data/'+day,{recursive:true})
- for(const name of (process.argv.length>3 ? process.argv.slice(3) : Object.keys(read("sample.json")))){
+ for(const name of (process.argv.length>3 ? process.argv.slice(3) : read("sample.json"))){
   const c=read('data/channels.json').find(c=>[c.fullName,c.name].includes(name))
   const positions=await p.locator('.channel-position').allTextContents()
   const label=p.locator('.channel-title').nth(positions.findIndex(n=>Number(n)===c.position))

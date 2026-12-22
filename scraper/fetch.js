@@ -35,40 +35,73 @@ function measure() {
   )
 }
 await mkdir(folder, { recursive: true })
-const browser = await chromium.launch({ channel: 'chrome' })
+const batchSize = Number(process.env.EON_BATCH_SIZE ?? 20)
+if (!Number.isInteger(batchSize) || batchSize < 0)
+  throw Error('Invalid batch size')
+report.batchSize = batchSize
+const launch = () => chromium.launch({
+  channel: 'chrome',
+  args: ['--blink-settings=imagesEnabled=false'],
+})
+let browser = await launch()
 const timer = full ? setInterval(measure, 2000) : undefined
 try {
-  const page = await browser.newPage({ timezoneId: 'Europe/Belgrade' })
-  page.setDefaultTimeout(12000)
-  const pending = new Map()
-  let tv
-  page.on('response', (response) => {
-    const url = new URL(response.url())
-    if (!url.hostname.endsWith('.united.cloud')) return
-    if (
-      url.pathname === '/v1/public/channels' &&
-      url.searchParams.get('channelType') === 'TV'
-    )
-      tv = response
-    // Chrome can evict the initially displayed channel before its turn in the queue.
-    if (url.pathname === '/v1/public/events/epg') {
-      const id = url.searchParams.get('cid')
-      pending.set(
-        id,
-        response.ok()
-          ? response.json().then(
-              (body) => ({ rows: body[id] }),
-              (error) => ({ error }),
-            )
-          : Promise.resolve({ status: response.status() }),
-      )
+  let page, labels, names, positions
+  async function openGuide() {
+    if (page) {
+      await browser.close()
+      browser = await launch()
     }
-  })
-  await page.goto('https://epg.sbb.rs/', { waitUntil: 'domcontentloaded' })
-  const labels = page.locator('.channel-title')
-  await labels.first().waitFor()
-  if (!tv?.ok()) throw Error('Channel list unavailable')
-  const channels = (await tv.json()).map(
+    page = await browser.newPage({ timezoneId: 'Europe/Belgrade' })
+    page.setDefaultTimeout(12000)
+    const session = await page.context().newCDPSession(page)
+    await session.send('Network.enable')
+    await session.send('Network.setBlockedURLs', {
+      urls: [
+        '*.woff*',
+        '*.ttf*',
+        '*.mp4*',
+        '*.webm*',
+        '*googletagmanager.com/*',
+        '*typekit.net/*',
+      ],
+    })
+    pending.clear()
+    let tv
+    page.on('response', (response) => {
+      const url = new URL(response.url())
+      if (!url.hostname.endsWith('.united.cloud')) return
+      if (
+        url.pathname === '/v1/public/channels' &&
+        url.searchParams.get('channelType') === 'TV'
+      )
+        tv = response
+      // Chrome can evict the initially displayed channel before its turn in the queue.
+      if (url.pathname === '/v1/public/events/epg') {
+        const id = url.searchParams.get('cid')
+        pending.set(
+          id,
+          response.ok()
+            ? response.json().then(
+                (body) => ({ rows: body[id] }),
+                (error) => ({ error }),
+              )
+            : Promise.resolve({ status: response.status() }),
+        )
+      }
+    })
+    await page.goto('https://epg.sbb.rs/', { waitUntil: 'domcontentloaded' })
+    labels = page.locator('.channel-title')
+    await labels.first().waitFor()
+    if (!tv?.ok()) throw Error('Channel list unavailable')
+    // Channel selection uses DOM events. Avoid painting thousands of offscreen guide entries.
+    await page.addStyleTag({ content: '.event-list, .img-wrap {display:none!important}' })
+    names = (await labels.allTextContents()).map((v) => v.trim())
+    positions = await page.locator('.channel-position').allTextContents()
+    return tv.json()
+  }
+  const pending = new Map()
+  const channels = (await openGuide()).map(
     ({ id, name, shortName, position }) => ({
       id,
       name: (shortName || name).trim(),
@@ -108,9 +141,13 @@ try {
         throw Error('Unknown or ambiguous channel: ' + target)
       return matches[0]
     })
-  const names = (await labels.allTextContents()).map((v) => v.trim())
-  const positions = await page.locator('.channel-position').allTextContents()
   for (const channel of targets) {
+    if (
+      batchSize &&
+      report.results.length &&
+      report.results.length % batchSize === 0
+    )
+      await openGuide()
     const id = String(channel.id),
       begin = elapsed()
     const row = {
@@ -126,10 +163,10 @@ try {
             n === channel.name && Number(positions[i]) === channel.position,
         )
         if (index < 0) throw Error('Missing channel in guide')
-        await labels.nth(index).click()
+        await labels.nth(index).dispatchEvent('click')
       }
       while (!pending.has(id) && elapsed() - begin < 10000)
-        await page.waitForTimeout(100)
+        await page.waitForTimeout(30)
       const response = await pending.get(id)
       pending.delete(id)
       if (response?.error) throw response.error

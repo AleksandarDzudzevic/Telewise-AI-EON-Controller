@@ -24,4 +24,12 @@ Changed files are published by atomic rename per channel. The schedule's fetched
 
 Choose a completed local date in the cached window. Run `node public-check.js YYYY-MM-DD "RTS 1 HD" "Arena Sport 1"`, then `node verify-guide.js YYYY-MM-DD "RTS 1 HD" "Arena Sport 1"`. This compares title and start minute in display order. Both views share the same source. If a page is still rendering, repeat the affected channel separately.
 
-The full refresh schedule and mobile synchronization are later implementation steps. See the [implementation plan](../reports/Implementation%20plan.md).
+The full refresh schedule and mobile synchronization are later implementation steps. No scheduled jobs are installed.
+
+## Memory and timing
+
+Chrome skips images, web fonts, videos and analytics. The importer selects channels using DOM events without scrolling, hides the expensive event list and closes Chrome every 20 selections. Set EON_BATCH_SIZE to change the limit or 0 to disable recycling. The visible guide check runs separately without these optimizations.
+
+Mac benchmark across 307 channels, 22 December 2026. Baseline 182.0 seconds, priority 40 in 16.5 seconds, peak summed RSS 2,282 MiB. With the 20-channel browser limit the run took 82.0 seconds, priority 40 in 7.0 seconds, peak 1,435 MiB. All 307 passed on the first pass. An intermediate 40-channel context-only run took 69.8 seconds at 1,654 MiB with one rejected overlapping schedule. The lower memory variant is the default. The 1,000 MiB target remains open.
+
+Single-run observations, including site and network variation. RSS sampled every two seconds sums process and descendant resident sets and may double-count shared pages. No test on an Arduino has run.

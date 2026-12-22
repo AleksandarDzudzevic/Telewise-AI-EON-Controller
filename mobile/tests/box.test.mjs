@@ -110,3 +110,14 @@ test('pair, reconnect, exchange configuration, respond to ping and send text', a
   assert.equal(fallback[2], 15)
   remote.close()
 })
+test('cancelling during identity preparation prevents a late connection', async () => {
+  const previous = socket
+  let stopped = false
+  await assert.rejects(
+    connect(host, true, (_, message) => {
+      if (message) stopped = true
+    }, () => stopped),
+    /Cancelled/,
+  )
+  assert.equal(socket, previous)
+})

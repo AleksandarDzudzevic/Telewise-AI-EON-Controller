@@ -85,10 +85,11 @@ export default function App() {
         setStatus(state)
         setNote(info ?? '')
         if (state === 'Offline') setPin('')
-      })
+      }, () => token !== session.current)
       if (token === session.current) box.current = client
       else client.close()
     } catch {
+      if (token !== session.current) return
       setStatus('Offline')
       setNote('Check the address and pair this phone first.')
     }
@@ -192,6 +193,7 @@ export default function App() {
                       session.current++
                       box.current?.close()
                       setPin('')
+                      setNote('')
                       setStatus('Offline')
                     }}
                   />

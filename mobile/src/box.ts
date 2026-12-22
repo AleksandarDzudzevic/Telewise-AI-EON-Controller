@@ -9,17 +9,22 @@ export async function connect(
   host: string,
   pair: boolean,
   update: (s: Status, message?: string) => void,
+  cancelled: () => boolean = () => false,
 ) {
   if (!localAddress(host)) throw Error('Enter a local IPv4 address')
   const pinKey = 'box.' + host
   const pin = await Store.getItemAsync(pinKey)
   if (!pair && !pin) throw Error('Pair this box first')
+  if (cancelled()) throw Error('Cancelled')
+  if (pair) update('Connecting', 'Preparing phone. First setup may take a minute.')
   const options = {
     host,
     port: pair ? 6467 : 6466,
     ...(await identity()),
     rejectUnauthorized: false,
   }
+  if (cancelled()) throw Error('Cancelled')
+  update('Connecting')
   const frames = new Frames()
   let active = true,
     ready = false,

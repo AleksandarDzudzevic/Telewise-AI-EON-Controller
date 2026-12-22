@@ -8,7 +8,16 @@ export const aliases = {
   certAlias: 'telewiseCert',
   keyAlias: 'telewiseKey',
 }
-export async function identity() {
+let preparing: Promise<Awaited<ReturnType<typeof prepareIdentity>>> | undefined
+
+export function identity() {
+  // Share work across rapid cancel/retry taps. Never cache the PEM after setup.
+  preparing ??= prepareIdentity().finally(() => {
+    preparing = undefined
+  })
+  return preparing
+}
+async function prepareIdentity() {
   if (await Tcp.hasIdentity(aliases)) return aliases
   const entropy = (n: number) =>
     Buffer.from(getRandomValues(new Uint8Array(n))).toString('latin1')

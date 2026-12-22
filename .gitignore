@@ -1,0 +1,6 @@
+reports/
+research_notes/
+.env*
+.DS_Store
+node_modules/
+*.log

@@ -1,0 +1,14 @@
+{
+  "name": "eon-guide",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch": "node fetch.js",
+    "test": "node --test",
+    "benchmark": "node fetch.js --all",
+    "priority": "node fetch.js --priority"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

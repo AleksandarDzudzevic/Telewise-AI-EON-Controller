@@ -26,7 +26,9 @@ export async function connect(
     waiting = false,
     features = 615,
     ime = 0,
-    field = 0
+    field = 0,
+    focusedIme = false,
+    focusedField = false
   const socket = Tcp.connectTLS(options)
   const timeout = setTimeout(
     () => close('Connection timed out'),
@@ -90,20 +92,25 @@ export async function connect(
       ready = true
       update('Ready')
     }
+    // The focused field takes precedence over delayed batch-edit counters.
+    if (msg[20] instanceof Uint8Array) {
+      const focus = decode(msg[20])
+      ime = focus[1] instanceof Uint8Array ? Number(decode(focus[1])[1] ?? 0) : 0
+      field = focus[2] instanceof Uint8Array ? Number(decode(focus[2])[1] ?? 0) : 0
+      focusedIme = ime !== 0
+      focusedField = field !== 0
+    }
+    if (msg[22] instanceof Uint8Array) {
+      const status = decode(msg[22])[2]
+      if (status instanceof Uint8Array) {
+        field = Number(decode(status)[1] ?? 0)
+        focusedField = true
+      }
+    }
     if (msg[21] instanceof Uint8Array) {
       const edit = decode(msg[21])
-      ime = Number(edit[1] ?? 0)
-      field = Number(edit[2] ?? 0)
-    }
-    for (const tag of [20, 22]) {
-      const payload = msg[tag]
-      if (payload instanceof Uint8Array) {
-        const info = decode(payload)
-        if (info[1] instanceof Uint8Array)
-          ime = Number(decode(info[1])[1] ?? ime)
-        if (info[2] instanceof Uint8Array)
-          field = Number(decode(info[2])[1] ?? field)
-      }
+      if (!focusedIme) ime = Number(edit[1] ?? 0)
+      if (!focusedField) field = Number(edit[2] ?? 0)
     }
   }
   let trusted = false,

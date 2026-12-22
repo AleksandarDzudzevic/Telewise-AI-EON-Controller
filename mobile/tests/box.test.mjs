@@ -94,5 +94,19 @@ test('pair, reconnect, exchange configuration, respond to ping and send text', a
     Buffer.from(decode(decode(batch[3])[2])[3]).toString(),
     'Đoković',
   )
+  await socket.receive({ 20: { 1: { 1: 9 }, 2: { 1: 12 } } })
+  await socket.receive({ 22: { 2: { 1: 13 } } })
+  await socket.receive({ 21: { 1: 2, 2: 7 } })
+  remote.text('Нови Сад')
+  const focused = decode(socket.writes.at(-1)[21])
+  assert.equal(focused[1], 9)
+  assert.equal(focused[2], 13)
+  // A new focus with no counters must allow fallback again.
+  await socket.receive({ 20: { 1: {}, 2: {} } })
+  await socket.receive({ 21: { 1: 14, 2: 15 } })
+  remote.text('Sport')
+  const fallback = decode(socket.writes.at(-1)[21])
+  assert.equal(fallback[1], 14)
+  assert.equal(fallback[2], 15)
   remote.close()
 })

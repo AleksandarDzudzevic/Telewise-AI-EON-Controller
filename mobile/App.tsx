@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { DimensionValue } from 'react-native'
+import { RemoteControls } from './src/RemoteControls'
+import { adjustVolume } from './src/volume'
 import * as Store from 'expo-secure-store'
 import { ShortcutsPanel } from './src/ShortcutsPanel'
 import { KeyboardPanel } from './src/Keyboard'
-type IconName = keyof typeof Ionicons.glyphMap
 type Trial = {
   route: string
   keys: number[]
@@ -81,6 +81,12 @@ export default function App() {
           setIP((old) => old || address)
       })
       .catch(() => {})
+    Store.getItemAsync('lastTV')
+      .then((address) => {
+        if (mounted && address && localAddress(address))
+          setLG((old) => old || address)
+      })
+      .catch(() => {})
     const listener = discovery.addEventListener('serviceFound', (service) => {
       const addr = service.addresses.find(localAddress)
       if (addr && service.port === 6466)
@@ -141,21 +147,6 @@ export default function App() {
         keys: [...trial.keys, id],
       })
     }
-  }
-  function key(name: IconName, label: string, id: number, caption = false) {
-    return (
-      <Pressable
-        key={label}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        disabled={!ready}
-        onPress={() => send(id)}
-        style={({ pressed }) => [s.key, pressed && s.pressed]}
-      >
-        <Ionicons name={name} size={25} color="#eaf3ff" />
-        {caption && <Text style={s.caption}>{label}</Text>}
-      </Pressable>
-    )
   }
   const page = ready ? tab : 'Devices'
   const tabs = ['Remote', 'Keyboard', 'TV'] as const
@@ -306,66 +297,20 @@ export default function App() {
                     tune={(number) => box.current?.tune(number)}
                   />
                 )}
-                <View style={s.row}>
-                  {key('arrow-undo-outline', 'Back', 4, true)}
-                  {key('home-outline', 'Home', 3, true)}
-                  {key('list-outline', 'Guide', 172, true)}
-                </View>
-                <View style={s.pad}>
-                  {(
-                    [
-                      ['up', 19, 0, 32, 'chevron-up'],
-                      ['left', 21, 32, 0, 'chevron-back'],
-                      ['right', 22, 32, 64, 'chevron-forward'],
-                      ['down', 20, 64, 32, 'chevron-down'],
-                    ] as const
-                  ).map(([direction, id, top, left, icon]) => (
-                    <Pressable
-                      key={id}
-                      accessibilityLabel={direction}
-                      accessibilityRole="button"
-                      onPress={() => send(id)}
-                      style={({ pressed }) => [
-                        s.direction,
-                        {
-                          top: (top + '%') as DimensionValue,
-                          left: (left + '%') as DimensionValue,
-                        },
-                        pressed && s.pressed,
-                      ]}
-                    >
-                      <Ionicons name={icon} size={32} color="#daebff" />
-                    </Pressable>
-                  ))}
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="OK"
-                    onPress={() => send(23)}
-                    style={({ pressed }) => [
-                      s.ok,
-                      pressed && { opacity: 0.65 },
-                    ]}
-                  >
-                    <Text style={s.okText}>OK</Text>
-                  </Pressable>
-                </View>
-                <View style={s.row}>
-                  {key('play-back-outline', 'Rewind', 89)}
-                  {key('pause-outline', 'Play or pause', 85)}
-                  {key('play-forward-outline', 'Forward', 90)}
-                </View>
-                <View style={s.row}>
-                  {key('remove', 'Channel down', 167)}
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setNumbers(!numbers)}
-                    style={s.numbers}
-                  >
-                    <Ionicons name="keypad-outline" size={20} color="#75edcf" />
-                    <Text style={s.label}>{numbers ? 'Hide' : 'Channels'}</Text>
-                  </Pressable>
-                  {key('add', 'Channel up', 166)}
-                </View>
+                <RemoteControls
+                  send={send}
+                  tvReady={tvReady}
+                  numbers={numbers}
+                  toggleNumbers={() => setNumbers(!numbers)}
+                  volume={(direction) => {
+                    if (box.current)
+                      adjustVolume(
+                        direction,
+                        tvReady ? tv.current : null,
+                        box.current,
+                      )
+                  }}
+                />
                 {numbers && (
                   <View style={s.card}>
                     {[[1, 2, 3], [4, 5, 6], [7, 8, 9], [0]].map((row) => (
@@ -463,6 +408,11 @@ export default function App() {
             {(page === 'TV' || (!ready && page === 'Devices')) && (
               <View style={s.card}>
                 <Text style={s.title}>LG webOS</Text>
+                <Text style={s.hint}>
+                  {tvReady
+                    ? 'Remote volume controls the LG TV.'
+                    : 'Connect to control TV volume directly from the remote.'}
+                </Text>
                 <Text style={s.hint}>{tvStatus} · Trusted home Wi-Fi only</Text>
                 <TextInput
                   style={s.input}
@@ -482,10 +432,15 @@ export default function App() {
                     setTVBusy(true)
                     setTVStatus('Connecting')
                     try {
+                      let saved = false
                       tv.current = await connectTV(lg, (msg, ok) => {
                         setTVBusy(!ok && msg === 'Approve Telewise on the TV')
                         setTVStatus(msg)
                         setTVReady(ok)
+                        if (ok && !saved) {
+                          saved = true
+                          Store.setItemAsync('lastTV', lg).catch(() => {})
+                        }
                       })
                     } catch {
                       setTVBusy(false)
@@ -584,66 +539,13 @@ const s = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    gap: 10,
+    gap: 16,
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
     flexGrow: 1,
     justifyContent: 'center',
   },
-  key: {
-    minHeight: 58,
-    flex: 1,
-    backgroundColor: '#1a2637',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    paddingVertical: 10,
-    gap: 5,
-  },
-  pad: {
-    alignSelf: 'center',
-    width: '73%',
-    maxWidth: 268,
-    aspectRatio: 1,
-    borderRadius: 300,
-    backgroundColor: '#1b293b',
-    borderWidth: 2,
-    borderColor: '#304358',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 2,
-  },
-  direction: {
-    position: 'absolute',
-    width: '36%',
-    height: '36%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 80,
-  },
-  ok: {
-    width: '35%',
-    aspectRatio: 1,
-    borderRadius: 100,
-    backgroundColor: '#75edcf',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 5,
-    borderColor: '#101c27',
-  },
-  okText: { fontSize: 23, fontWeight: '700', color: '#0a3029' },
-  numbers: {
-    flex: 2,
-    minHeight: 58,
-    flexDirection: 'row',
-    gap: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1a2637',
-    borderRadius: 20,
-  },
-  pressed: { backgroundColor: '#3a5269' },
   caption: { color: '#afc0d6', fontSize: 13, fontWeight: '500' },
   nav: {
     flexDirection: 'row',

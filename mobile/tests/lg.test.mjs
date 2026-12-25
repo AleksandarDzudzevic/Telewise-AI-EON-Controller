@@ -51,6 +51,10 @@ test('TV registration gates commands and saved credentials are scoped to a host'
   assert.equal(ws.sent[2].payload.inputId, 'HDMI_2')
   tv.send('Power off')
   assert.equal(ws.sent[3].uri, 'ssap://system/turnOff')
+  tv.send('Vol +')
+  tv.send('Vol −')
+  assert.equal(ws.sent[4].uri, 'ssap://audio/volumeUp')
+  assert.equal(ws.sent[5].uri, 'ssap://audio/volumeDown')
   tv.close()
   assert.equal(ready, false)
   for (const addr of [host, '192.168.1.11']) {

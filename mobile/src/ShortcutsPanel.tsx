@@ -26,7 +26,11 @@ export function ShortcutsPanel({
             accessibilityRole="button"
             accessibilityLabel={'Open ' + app}
             onPress={() => launch(app)}
-            style={({ pressed }) => [styles.app, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.app,
+              app === 'YouTube' ? styles.youtube : styles.spotify,
+              pressed && styles.pressed,
+            ]}
           >
             <FontAwesome
               name={app === 'YouTube' ? 'youtube-play' : 'spotify'}
@@ -67,10 +71,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    backgroundColor: '#1a2637',
+    borderWidth: 1,
     borderRadius: 16,
     minHeight: 48,
   },
+  youtube: { backgroundColor: '#2b1d28', borderColor: '#4d2935' },
+  spotify: { backgroundColor: '#112c28', borderColor: '#22453d' },
   label: { fontSize: 16, fontWeight: '600', color: '#edf4ff' },
   pressed: { opacity: 0.55 },
   channel: {

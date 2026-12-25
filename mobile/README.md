@@ -52,3 +52,7 @@ The YouTube and Spotify buttons request the installed Android TV apps through An
 On live EON TV, tap N1 (10), RTS 1 (1), Arena Sport 1 (101), Arena Sport 2 (102) or Nova S (9). Wait for the box to tune before switching again. These shortcuts send digits without OK. Return to live EON first if you are in another app, a menu or search. Custom channel numbering may differ.
 
 Channel numbers and logo images come from the [public Serbian EON guide](https://epg.sbb.rs/) on 25 December 2026. Logos belong to their respective owners. App icons use Font Awesome via Expo Vector Icons.
+
+## Volume and channels
+
+The left rocker changes volume one step per tap. Check the label under VOL for the active device. With an LG connection it sends volume commands directly to the TV. Otherwise it sends Android TV volume keys to the EON box. If the box has fixed audio output, connect the TV in the TV tab. The right rocker changes EON channels. Tap 123 to open or close the keypad.

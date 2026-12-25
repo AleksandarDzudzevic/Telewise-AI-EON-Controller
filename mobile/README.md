@@ -33,8 +33,14 @@ Repeat independently on each phone. Record the OS, build and pass or fail for ea
 
 1. Allow local network access. Select the discovered EON box or enter its private IPv4 address. Tap **Pair phone** and enter the six characters displayed on the TV in the app. Tap **Confirm code**, then **Connect**. The Android TV Remote service must be available on ports 6467 and 6466.
 2. Check all four arrows, OK, Back, Guide, digits, channel changes and play/pause. Record any buttons that EON ignores. OK on a past program can immediately start playback.
-3. Navigate to YouTube, focus its search field and send a short phrase such as “Đoković”. Verify the displayed text and use Home or Back to return to EON. Text is sent to the currently selected field. EON search is outside this test.
+3. Navigate to YouTube and focus its search field. Open Keyboard on the phone. Hold Delete to remove an existing query. Type “Đoković poeni”, delete a few characters, edit the middle, then press Search. Check for repeated or missing characters. Use the Remote tab to go Home or Back to EON. Text is sent to the currently selected field. EON search is outside this test.
 4. Disconnect, force quit, reopen and reconnect. Repeat after box sleep and wake. Check that the same address reconnects without a new code. Pair again if the box address or identity changes.
 5. Enter the LG TV address, tap **Connect TV**, and approve the TV prompt. Verify volume, mute, unmute, input switching and reconnection. Test power off last with the physical remote nearby. Wake is still pending.
+
+## Manual navigation trials
+
+From live EON, tap **Time a guide route** and choose Timeline or Channel and date. Use the same starting channel and known past program for both trials. Timing begins with your first remote key. Mark the correct highlight after checking title, channel and date on the TV. Press OK yourself and mark when the first picture appears. Note the timings and press count before tapping Done. The current trial is held in memory only. Stop on unexpected screens, PINs and purchase prompts. No commands are replayed automatically.
+
+The keyboard assumes TV input appends at the end. It tracks only the edits sent during the current keyboard session. If you change the TV text separately, reopen Keyboard and hold Delete until the TV field is clear.
 
 The phone stores a TLS identity and pins the paired box public key. The LG prototype uses unencrypted webOS WebSocket port 3000 and keeps its client key in secure storage. Use only on a trusted LAN. TVs requiring encrypted port 3001 need additional work. A ready connection does not confirm what is on screen. If either platform cannot control EON directly, pause before considering a bridge.

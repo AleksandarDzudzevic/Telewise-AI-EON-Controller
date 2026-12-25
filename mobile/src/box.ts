@@ -153,7 +153,7 @@ export async function connect(
       if (ready) send({ 10: { 1: key, 2: 3 } })
     },
     text(text: string) {
-      if (ready && text.trim())
+      if (ready && text.length)
         send({
           21: {
             1: ime,

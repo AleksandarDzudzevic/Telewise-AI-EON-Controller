@@ -1,3 +1,4 @@
+import { colors as c } from './theme'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AppState,
@@ -62,13 +63,14 @@ export function KeyboardPanel({
       <TextInput
         value={value}
         onChangeText={change}
+        clearButtonMode="while-editing"
         autoFocus
         autoCorrect={false}
         autoCapitalize="none"
         maxLength={160}
         placeholder="Type here…"
         accessibilityLabel="Live TV keyboard"
-        placeholderTextColor="#8192a8"
+        placeholderTextColor={c.muted}
         returnKeyType="search"
         onSubmitEditing={editor.search}
         style={s.input}
@@ -91,10 +93,10 @@ export function KeyboardPanel({
         <Pressable
           accessibilityRole="button"
           onPress={editor.search}
-          style={[s.button, { backgroundColor: '#75edcf' }]}
+          style={[s.button, { backgroundColor: c.accent }]}
         >
-          <Ionicons name="search" size={20} color="#102322" />
-          <Text style={[s.label, { color: '#102322' }]}>Search</Text>
+          <Ionicons name="search" size={20} color={c.ink} />
+          <Text style={[s.label, { color: c.ink }]}>Search</Text>
         </Pressable>
       </View>
       <Text style={s.copy}>
@@ -107,15 +109,15 @@ export function KeyboardPanel({
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { color: 'white', fontSize: 23, fontWeight: '700' },
-  copy: { color: '#a3b3c8', fontSize: 15, lineHeight: 22 },
+  copy: { color: c.secondary, fontSize: 15, lineHeight: 22 },
   label: { color: 'white', fontWeight: '600', fontSize: 16 },
   input: {
     fontSize: 20,
     padding: 16,
-    backgroundColor: '#162433',
+    backgroundColor: c.surface,
     borderRadius: 16,
     color: 'white',
-    borderColor: '#75edcf',
+    borderColor: c.accent,
     borderWidth: 1,
   },
   button: {
@@ -124,7 +126,7 @@ const s = StyleSheet.create({
     gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#243447',
+    backgroundColor: c.elevated,
     borderRadius: 16,
     minHeight: 54,
   },

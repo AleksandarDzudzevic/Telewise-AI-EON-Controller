@@ -1,6 +1,10 @@
 # Telewise mobile development build
 
-This Phase 2 prototype tests direct control from iOS and Android on a trusted home network. It does not yet include the schedule, shortcuts or voice input. There is no cloud account or bridge. Expo Go lacks the native discovery and TLS modules.
+Telewise controls an EON box and LG TV from iOS and Android on a trusted home network. It includes live channel and app shortcuts, a keyboard and a manual guide timer. Schedule search and voice input are still pending. There is no cloud account or bridge. Expo Go lacks the native discovery and TLS modules.
+
+## Interface
+
+Use the native mode selector to switch among Remote, Keyboard and TV. It uses a SwiftUI segmented picker on iOS and Material 3 segmented buttons on Android. The directional pad and rockers are custom React Native controls. The settings gear opens device controls and guide timing. The remote uses the system font, native text entry, a modal keypad and selection haptics where available.
 
 ## Build locally
 
@@ -39,7 +43,7 @@ Repeat independently on each phone. Record the OS, build and pass or fail for ea
 
 ## Manual navigation trials
 
-From live EON, tap **Time a guide route** and choose Timeline or Channel and date. Use the same starting channel and known past program for both trials. Timing begins with your first remote key. Mark the correct highlight after checking title, channel and date on the TV. Press OK yourself and mark when the first picture appears. Note the timings and press count before tapping Done. The current trial is held in memory only. Stop on unexpected screens, PINs and purchase prompts. No commands are replayed automatically.
+From live EON, open the settings gear and tap **Time a guide route** and choose Timeline or Channel and date. Use the same starting channel and known past program for both trials. Timing begins with your first remote key. Mark the correct highlight after checking title, channel and date on the TV. Press OK yourself and mark when the first picture appears. Note the timings and press count before tapping Done. The current trial is held in memory only. Stop on unexpected screens, PINs and purchase prompts. No commands are replayed automatically.
 
 The keyboard assumes TV input appends at the end. It tracks only the edits sent during the current keyboard session. If you change the TV text separately, reopen Keyboard and hold Delete until the TV field is clear.
 
@@ -55,4 +59,8 @@ Channel numbers and logo images come from the [public Serbian EON guide](https:/
 
 ## Volume and channels
 
-The left rocker changes volume one step per tap. Check the label under VOL for the active device. With an LG connection it sends volume commands directly to the TV. Otherwise it sends Android TV volume keys to the EON box. If the box has fixed audio output, connect the TV in the TV tab. The right rocker changes EON channels. Tap 123 to open or close the keypad.
+The left rocker changes volume one step per tap. Check the label under VOL for the active device. With an LG connection it sends volume commands directly to the TV. Otherwise it sends Android TV volume keys to the EON box. If the box has fixed audio output, connect the TV in the TV tab. The right rocker changes EON channels. Tap **123** to open the numeric keypad and use the close button to return to the remote.
+
+## Recovering an iOS framework mismatch
+
+If a Debug simulator build reports missing React Native debug symbols at link or launch after switching from Release, stop active builds. Run `node scripts/refresh-ios-frameworks.mjs Debug` here after installing pods. This runs React Native's own configuration scripts with the locally installed archives for React, its native dependencies, Hermes and Expo modules. Build with a fresh Derived Data path so Xcode embeds the matching frameworks. Use `Release` instead for a mismatched device release. The helper checks for both archives of each dependency before replacing any generated frameworks.

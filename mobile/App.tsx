@@ -1,3 +1,8 @@
+import { ModePicker } from './src/ModePicker'
+import { NumberPad } from './src/NumberPad'
+import { colors as c } from './src/theme'
+import { StatusBar } from 'expo-status-bar'
+import { selectionAsync } from 'expo-haptics'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { RemoteControls } from './src/RemoteControls'
 import { adjustVolume } from './src/volume'
@@ -51,7 +56,7 @@ function Button({
         { opacity: disabled ? 0.4 : pressed ? 0.65 : 1 },
       ]}
     >
-      <Text style={[s.label, primary && { color: '#09251d' }]}>{title}</Text>
+      <Text style={[s.label, primary && { color: c.ink }]}>{title}</Text>
     </Pressable>
   )
 }
@@ -63,6 +68,7 @@ export default function App() {
     'Remote',
   )
   const [trial, setTrial] = useState<Trial | null>(null)
+  const [manual, setManual] = useState(false)
   const [numbers, setNumbers] = useState(false)
   const [status, setStatus] = useState<Status>('Offline'),
     [note, setNote] = useState('')
@@ -89,8 +95,9 @@ export default function App() {
       .catch(() => {})
     const listener = discovery.addEventListener('serviceFound', (service) => {
       const addr = service.addresses.find(localAddress)
-      if (addr && service.port === 6466)
+      if (addr && service.port === 6466) {
         setFound((old) => ({ ...old, [addr]: service.name }))
+      }
     })
     discovery
       .startSearch('androidtvremote2')
@@ -109,6 +116,7 @@ export default function App() {
     const token = ++session.current
     setPin('')
     setNote('')
+    setNumbers(false)
     setTrial(null)
     setStatus('Connecting')
     try {
@@ -138,6 +146,7 @@ export default function App() {
   const ready = status === 'Ready'
   function send(id: number) {
     if (!ready) return
+    void selectionAsync().catch(() => {})
     box.current?.key(id)
     if (trial && trial.end === undefined) {
       const now = Date.now()
@@ -149,70 +158,148 @@ export default function App() {
     }
   }
   const page = ready ? tab : 'Devices'
-  const tabs = ['Remote', 'Keyboard', 'TV'] as const
-  const icons = [
-    'game-controller-outline',
-    'keypad-outline',
-    'tv-outline',
-  ] as const
   return (
     <SafeAreaProvider>
+      <StatusBar style="light" />
       <SafeAreaView style={s.page}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <View style={s.header}>
-            <View style={s.row}>
-              <Ionicons name="radio" size={25} color="#75edcf" />
-              <Text style={s.wordmark}>Telewise</Text>
+            <View>
+              <Text style={s.wordmark}>
+                {page === 'Devices' ? 'Devices' : 'Telewise'}
+              </Text>
+              <View style={s.statusRow}>
+                <View
+                  style={[
+                    s.dot,
+                    { backgroundColor: ready ? c.connected : c.muted },
+                  ]}
+                />
+                <Text style={s.deviceText}>
+                  {ready
+                    ? 'EON Smart Box'
+                    : status === 'Offline'
+                      ? 'Not connected'
+                      : status}
+                </Text>
+              </View>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Device settings"
-              onPress={() => setTab(tab === 'Devices' ? 'Remote' : 'Devices')}
-              style={s.device}
-            >
-              <View
-                style={[
-                  s.dot,
-                  { backgroundColor: ready ? '#75edcf' : '#f4b967' },
+            {ready && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  page === 'Devices' ? 'Close settings' : 'Device settings'
+                }
+                onPress={() => setTab(tab === 'Devices' ? 'Remote' : 'Devices')}
+                style={({ pressed }) => [
+                  s.device,
+                  pressed && { backgroundColor: c.pressed },
                 ]}
-              />
-              <Text style={s.deviceText}>{ready ? 'EON' : 'Devices'}</Text>
-              <Ionicons name="chevron-down" color="#adbed0" size={15} />
-            </Pressable>
+              >
+                <Ionicons
+                  name={page === 'Devices' ? 'close' : 'settings-outline'}
+                  color={c.primary}
+                  size={23}
+                />
+              </Pressable>
+            )}
           </View>
+          {page !== 'Devices' && (
+            <View style={s.mode}>
+              <ModePicker value={page} onChange={setTab} />
+            </View>
+          )}
           <ScrollView
             key={page}
-            contentContainerStyle={s.content}
+            contentContainerStyle={[
+              s.content,
+              page === 'Remote' && { justifyContent: 'space-evenly' },
+            ]}
             keyboardShouldPersistTaps="handled"
           >
             {page === 'Devices' && (
               <>
                 <View style={s.card}>
-                  <Text style={s.title}>EON Smart Box</Text>
-                  <Text style={s.hint}>
-                    {status} {note}
+                  <Text style={s.title}>
+                    {ready ? 'EON Smart Box' : 'Connect to EON'}
                   </Text>
+                  {!!note && <Text style={s.hint}>{note}</Text>}
                   {status === 'Offline' ? (
                     <>
                       {Object.entries(found).map(([address, name]) => (
-                        <Button
+                        <Pressable
                           key={address}
-                          title={name + '  ·  ' + address}
-                          run={() => setIP(address)}
-                        />
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: ip === address }}
+                          accessibilityLabel={name + ' ' + address}
+                          onPress={() => {
+                            setIP(address)
+                            setManual(false)
+                          }}
+                          style={({ pressed }) => [
+                            s.boxRow,
+                            pressed && { backgroundColor: c.pressed },
+                          ]}
+                        >
+                          <Ionicons
+                            name="tv-outline"
+                            size={24}
+                            color={c.primary}
+                          />
+                          <View style={{ flex: 1 }}>
+                            <Text style={s.label}>{name}</Text>
+                            <Text style={s.hint}>{address}</Text>
+                          </View>
+                          <Ionicons
+                            name={
+                              ip === address
+                                ? 'checkmark-circle'
+                                : 'ellipse-outline'
+                            }
+                            color={ip === address ? c.accent : c.muted}
+                            size={24}
+                          />
+                        </Pressable>
                       ))}
-                      <TextInput
-                        style={s.input}
-                        accessibilityLabel="Box address"
-                        placeholder="Box IP address"
-                        placeholderTextColor="#9badc4"
-                        keyboardType="decimal-pad"
-                        value={ip}
-                        onChangeText={setIP}
-                      />
+                      {Object.keys(found).length > 0 && (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: manual }}
+                          onPress={() => setManual(!manual)}
+                          style={s.manual}
+                        >
+                          <Text style={s.caption}>
+                            {manual
+                              ? 'Hide manual entry'
+                              : 'Enter address manually'}
+                          </Text>
+                          <Ionicons
+                            name={manual ? 'chevron-up' : 'chevron-down'}
+                            size={16}
+                            color={c.secondary}
+                          />
+                        </Pressable>
+                      )}
+                      {(manual ||
+                        !Object.keys(found).length ||
+                        (ip !== '' && !found[ip])) && (
+                        <TextInput
+                          style={s.input}
+                          accessibilityLabel="Box IP address"
+                          placeholder="Box IP address"
+                          placeholderTextColor={c.muted}
+                          keyboardType={
+                            Platform.OS === 'ios'
+                              ? 'numbers-and-punctuation'
+                              : 'numeric'
+                          }
+                          value={ip}
+                          onChangeText={setIP}
+                        />
+                      )}
                       <View style={s.row}>
                         <Button
                           title="Pair phone"
@@ -234,7 +321,7 @@ export default function App() {
                           <TextInput
                             style={s.input}
                             placeholder="6 characters"
-                            placeholderTextColor="#9badc4"
+                            placeholderTextColor={c.muted}
                             maxLength={6}
                             autoCapitalize="characters"
                             autoCorrect={false}
@@ -268,17 +355,47 @@ export default function App() {
                     </>
                   )}
                 </View>
-                {ready && (
-                  <Button
-                    title="Return to remote"
-                    primary
-                    run={() => setTab('Remote')}
-                  />
+
+                {ready && !trial && (
+                  <Pressable
+                    accessibilityRole="button"
+                    style={s.lab}
+                    onPress={() =>
+                      Alert.alert(
+                        'Time a guide route',
+                        'Choose a route from live EON. Timing starts on your first remote button. Mark the correct program before pressing OK yourself.',
+                        [
+                          {
+                            text: 'Timeline',
+                            onPress: () => {
+                              setTab('Remote')
+                              setTrial({ route: 'Timeline', keys: [] })
+                            },
+                          },
+                          {
+                            text: 'Channel and date',
+                            onPress: () => {
+                              setTab('Remote')
+                              setTrial({ route: 'Channel and date', keys: [] })
+                            },
+                          },
+                          { text: 'Cancel', style: 'cancel' },
+                        ],
+                      )
+                    }
+                  >
+                    <Ionicons
+                      name="stopwatch-outline"
+                      size={17}
+                      color={c.muted}
+                    />
+                    <Text style={s.caption}>Time a guide route</Text>
+                  </Pressable>
                 )}
                 {!ready && (
                   <Text style={s.hint}>
-                    Already paired? Select your box and tap Connect. Pair phone
-                    is only needed for a new device.
+                    Select your box and tap Connect. Use Pair phone the first
+                    time.
                   </Text>
                 )}
               </>
@@ -303,6 +420,7 @@ export default function App() {
                   numbers={numbers}
                   toggleNumbers={() => setNumbers(!numbers)}
                   volume={(direction) => {
+                    void selectionAsync().catch(() => {})
                     if (box.current)
                       adjustVolume(
                         direction,
@@ -312,52 +430,9 @@ export default function App() {
                   }}
                 />
                 {numbers && (
-                  <View style={s.card}>
-                    {[[1, 2, 3], [4, 5, 6], [7, 8, 9], [0]].map((row) => (
-                      <View key={row[0]} style={s.row}>
-                        {row.map((n) => (
-                          <Button
-                            key={n}
-                            title={String(n)}
-                            run={() => send(7 + n)}
-                          />
-                        ))}
-                      </View>
-                    ))}
-                  </View>
+                  <NumberPad close={() => setNumbers(false)} send={send} />
                 )}
-                {!trial ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    style={s.lab}
-                    onPress={() =>
-                      Alert.alert(
-                        'Time a guide route',
-                        'Choose a route from live EON. Timing starts on your first remote button. Mark the correct program before pressing OK yourself.',
-                        [
-                          {
-                            text: 'Timeline',
-                            onPress: () =>
-                              setTrial({ route: 'Timeline', keys: [] }),
-                          },
-                          {
-                            text: 'Channel and date',
-                            onPress: () =>
-                              setTrial({ route: 'Channel and date', keys: [] }),
-                          },
-                          { text: 'Cancel', style: 'cancel' },
-                        ],
-                      )
-                    }
-                  >
-                    <Ionicons
-                      name="stopwatch-outline"
-                      size={17}
-                      color="#99acc3"
-                    />
-                    <Text style={s.caption}>Time a guide route</Text>
-                  </Pressable>
-                ) : (
+                {trial && (
                   <View style={s.card}>
                     <Text style={s.label}>
                       {trial.route} · {trial.keys.length} presses
@@ -407,23 +482,29 @@ export default function App() {
             )}
             {(page === 'TV' || (!ready && page === 'Devices')) && (
               <View style={s.card}>
-                <Text style={s.title}>LG webOS</Text>
+                <Text style={s.title}>LG TV</Text>
                 <Text style={s.hint}>
                   {tvReady
                     ? 'Remote volume controls the LG TV.'
                     : 'Connect to control TV volume directly from the remote.'}
                 </Text>
                 <Text style={s.hint}>{tvStatus} · Trusted home Wi-Fi only</Text>
-                <TextInput
-                  style={s.input}
-                  placeholder="TV IP address"
-                  placeholderTextColor="#9badc4"
-                  keyboardType="decimal-pad"
-                  editable={!tvReady && !tvBusy}
-                  value={lg}
-                  onChangeText={setLG}
-                />
+                {!tvReady && (
+                  <>
+                    <TextInput
+                      style={s.input}
+                      accessibilityLabel="TV IP address"
+                      placeholder="TV IP address"
+                      placeholderTextColor={c.muted}
+                      keyboardType="decimal-pad"
+                      editable={!tvReady && !tvBusy}
+                      value={lg}
+                      onChangeText={setLG}
+                    />
+                  </>
+                )}
                 <Button
+                  primary={!tvReady}
                   title={tvReady ? 'Disconnect TV' : 'Connect TV'}
                   disabled={tvBusy || !localAddress(lg)}
                   run={async () => {
@@ -448,120 +529,108 @@ export default function App() {
                     }
                   }}
                 />
-                <View style={[s.row, { flexWrap: 'wrap' }]}>
-                  {(Object.keys(actions) as (keyof typeof actions)[]).map(
-                    (a) => (
-                      <Button
-                        key={a}
-                        title={a}
-                        disabled={!tvReady}
-                        run={() => {
-                          const target = tv.current
-                          if (a !== 'Power off') return target?.send(a)
-                          Alert.alert(
-                            'Turn off the TV?',
-                            'Use the TV remote to turn it back on.',
-                            [
-                              { text: 'Cancel', style: 'cancel' },
-                              {
-                                text: a,
-                                style: 'destructive',
-                                onPress: () => target?.send(a),
-                              },
-                            ],
-                          )
-                        }}
-                      />
-                    ),
-                  )}
-                </View>
+                {tvReady && (
+                  <View style={[s.row, { flexWrap: 'wrap' }]}>
+                    {(Object.keys(actions) as (keyof typeof actions)[]).map(
+                      (a) => (
+                        <Button
+                          key={a}
+                          title={a}
+                          disabled={!tvReady}
+                          run={() => {
+                            const target = tv.current
+                            if (a !== 'Power off') return target?.send(a)
+                            Alert.alert(
+                              'Turn off the TV?',
+                              'Use the TV remote to turn it back on.',
+                              [
+                                { text: 'Cancel', style: 'cancel' },
+                                {
+                                  text: a,
+                                  style: 'destructive',
+                                  onPress: () => target?.send(a),
+                                },
+                              ],
+                            )
+                          }}
+                        />
+                      ),
+                    )}
+                  </View>
+                )}
               </View>
             )}
           </ScrollView>
-          {ready && (
-            <View style={s.nav}>
-              {tabs.map((name, i) => (
-                <Pressable
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: page === name }}
-                  key={name}
-                  onPress={() => setTab(name)}
-                  style={[
-                    s.navItem,
-                    page === name && { backgroundColor: '#183632' },
-                  ]}
-                >
-                  <Ionicons
-                    name={icons[i]}
-                    size={22}
-                    color={page === name ? '#75edcf' : '#99acc3'}
-                  />
-                  <Text
-                    style={[s.caption, page === name && { color: '#75edcf' }]}
-                  >
-                    {name}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
         </KeyboardAvoidingView>
       </SafeAreaView>
     </SafeAreaProvider>
   )
 }
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0b111c' },
+  boxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: c.elevated,
+  },
+  manual: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+  },
+  page: { flex: 1, backgroundColor: c.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 22,
     paddingVertical: 10,
+    width: '100%',
+    maxWidth: 490,
+    alignSelf: 'center',
   },
   wordmark: {
-    fontSize: 24,
+    fontSize: 29,
     fontWeight: '700',
     letterSpacing: -1,
-    color: '#eef4ff',
+    color: c.primary,
   },
-  device: {
+  statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    paddingHorizontal: 14,
-    minHeight: 44,
-    borderRadius: 24,
-    backgroundColor: '#172230',
+    marginTop: 4,
   },
-  deviceText: { fontWeight: '600', color: '#dce8f8', fontSize: 14 },
-  dot: { height: 7, width: 7, borderRadius: 4 },
+  device: {
+    height: 46,
+    width: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 25,
+    backgroundColor: c.surface,
+  },
+  deviceText: { fontSize: 14, color: c.secondary, fontWeight: '500' },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  mode: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    paddingHorizontal: 18,
+    marginVertical: 4,
+  },
   content: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    gap: 18,
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
     flexGrow: 1,
-    justifyContent: 'center',
   },
-  caption: { color: '#afc0d6', fontSize: 13, fontWeight: '500' },
-  nav: {
-    flexDirection: 'row',
-    backgroundColor: '#111c2a',
-    padding: 6,
-    borderRadius: 26,
-    marginHorizontal: 16,
-    marginBottom: 6,
-  },
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
+  caption: { color: c.secondary, fontSize: 15, fontWeight: '500' },
   lab: {
     flexDirection: 'row',
     gap: 6,
@@ -569,12 +638,12 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 44,
   },
-  card: { padding: 16, gap: 10, borderRadius: 20, backgroundColor: '#152135' },
+  card: { padding: 16, gap: 10, borderRadius: 20, backgroundColor: c.surface },
   title: { color: 'white', fontSize: 19, fontWeight: '600' },
-  hint: { color: '#b2c3d7', lineHeight: 20 },
+  hint: { color: c.secondary, lineHeight: 20 },
   row: { flexDirection: 'row', gap: 8 },
   btn: {
-    backgroundColor: '#263952',
+    backgroundColor: c.elevated,
     borderRadius: 13,
     minHeight: 48,
     minWidth: 46,
@@ -583,13 +652,13 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     flexGrow: 1,
   },
-  primary: { backgroundColor: '#75e8be' },
+  primary: { backgroundColor: c.accent },
   label: { color: 'white', fontSize: 16, fontWeight: '600' },
   input: {
     color: '#fff',
     padding: 13,
     borderWidth: 1,
-    borderColor: '#455d79',
+    borderColor: c.stroke,
     borderRadius: 12,
     fontSize: 16,
   },

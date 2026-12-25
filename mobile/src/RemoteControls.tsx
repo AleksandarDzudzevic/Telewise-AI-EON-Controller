@@ -1,9 +1,10 @@
+import { colors as c } from './theme'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 type Icon = keyof typeof Ionicons.glyphMap
-const mint = '#80f0d0'
-const light = '#edf4ff'
+const accent = c.accent
+const light = c.primary
 
 function Rocker({
   label,
@@ -35,7 +36,7 @@ function Rocker({
     <View style={s.rocker}>
       {button(true)}
       <View pointerEvents="none" style={s.legend}>
-        <Text style={[s.legendText, volume && { color: mint }]}>
+        <Text style={[s.legendText, volume && { color: accent }]}>
           {volume ? 'VOL' : 'CH'}
         </Text>
         <Text style={s.target}>{target ?? 'EON'}</Text>
@@ -140,8 +141,8 @@ export function RemoteControls({
           onPress={() => send(85)}
           style={({ pressed }) => [s.media, s.play, pressed && s.pressed]}
         >
-          <Ionicons name="play" size={19} color={mint} />
-          <Ionicons name="pause" size={19} color={mint} />
+          <Ionicons name="play" size={19} color={accent} />
+          <Ionicons name="pause" size={19} color={accent} />
         </Pressable>
         {media('play-forward', 'Forward', 90)}
         <View style={s.separator} />
@@ -154,7 +155,7 @@ export function RemoteControls({
         >
           <Ionicons
             name={numbers ? 'close' : 'keypad-outline'}
-            color={numbers ? mint : light}
+            color={numbers ? accent : light}
             size={21}
           />
           <Text style={s.text}>{numbers ? 'Hide' : '123'}</Text>
@@ -165,7 +166,7 @@ export function RemoteControls({
 }
 
 const s = StyleSheet.create({
-  controls: { gap: 18 },
+  controls: { gap: 22 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -179,7 +180,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#192535',
+    backgroundColor: c.surface,
     borderRadius: 16,
   },
   text: { fontSize: 14, fontWeight: '600', color: light },
@@ -188,10 +189,10 @@ const s = StyleSheet.create({
     maxWidth: 66,
     height: '86%',
     minHeight: 148,
-    backgroundColor: '#1a2839',
+    backgroundColor: c.surface,
     borderRadius: 36,
     borderWidth: 1,
-    borderColor: '#304158',
+    borderColor: c.stroke,
     alignItems: 'center',
     overflow: 'hidden',
   },
@@ -205,20 +206,20 @@ const s = StyleSheet.create({
   },
   legend: { alignItems: 'center', gap: 3, paddingVertical: 3 },
   legendText: {
-    color: '#c6d5e9',
+    color: c.secondary,
     fontWeight: '800',
     fontSize: 12,
     letterSpacing: 1,
   },
-  target: { color: '#96a9c1', fontWeight: '600', fontSize: 10 },
+  target: { color: c.muted, fontWeight: '600', fontSize: 10 },
   pad: {
     flex: 1,
     aspectRatio: 1,
     maxWidth: 270,
-    backgroundColor: '#213249',
+    backgroundColor: c.elevated,
     borderRadius: 300,
-    borderColor: '#405572',
-    borderWidth: 1.5,
+    borderColor: c.stroke,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: '0 6px 14px #00000038, inset 0 2px 2px #ffffff12',
@@ -228,9 +229,9 @@ const s = StyleSheet.create({
     width: '46%',
     aspectRatio: 1,
     borderRadius: 120,
-    backgroundColor: '#0d1927',
+    backgroundColor: c.background,
     borderWidth: 1,
-    borderColor: '#405572',
+    borderColor: c.stroke,
   },
   direction: {
     position: 'absolute',
@@ -246,20 +247,20 @@ const s = StyleSheet.create({
     borderRadius: 100,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: mint,
-    boxShadow: '0 2px 12px #51efc536',
+    backgroundColor: accent,
+    boxShadow: '0 2px 12px #afa6ff30',
   },
-  okPressed: { transform: [{ scale: 0.94 }], backgroundColor: '#4ec9aa' },
+  okPressed: { transform: [{ scale: 0.94 }], backgroundColor: '#948ce9' },
   okText: {
     fontSize: 22,
     fontWeight: '800',
     letterSpacing: 0.5,
-    color: '#0c322b',
+    color: c.ink,
   },
   transport: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#162232',
+    backgroundColor: c.surface,
     borderRadius: 28,
     padding: 5,
   },
@@ -272,7 +273,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
-  separator: { height: 22, width: 1, backgroundColor: '#35485b' },
-  play: { backgroundColor: '#24394a', gap: 0 },
-  pressed: { backgroundColor: '#3d566b' },
+  separator: { height: 22, width: 1, backgroundColor: c.stroke },
+  play: { backgroundColor: c.elevated, gap: 0 },
+  pressed: { backgroundColor: c.pressed },
 })

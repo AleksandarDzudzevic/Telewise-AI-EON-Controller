@@ -1,3 +1,4 @@
+import { colors as c } from './theme'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import FontAwesome from '@expo/vector-icons/FontAwesome'
 import { channels, type Channel, type apps } from './shortcuts'
@@ -26,11 +27,7 @@ export function ShortcutsPanel({
             accessibilityRole="button"
             accessibilityLabel={'Open ' + app}
             onPress={() => launch(app)}
-            style={({ pressed }) => [
-              styles.app,
-              app === 'YouTube' ? styles.youtube : styles.spotify,
-              pressed && styles.pressed,
-            ]}
+            style={({ pressed }) => [styles.app, pressed && styles.pressed]}
           >
             <FontAwesome
               name={app === 'YouTube' ? 'youtube-play' : 'spotify'}
@@ -71,13 +68,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    borderWidth: 1,
+    backgroundColor: c.surface,
     borderRadius: 16,
     minHeight: 48,
   },
-  youtube: { backgroundColor: '#2b1d28', borderColor: '#4d2935' },
-  spotify: { backgroundColor: '#112c28', borderColor: '#22453d' },
-  label: { fontSize: 16, fontWeight: '600', color: '#edf4ff' },
+
+  label: { fontSize: 16, fontWeight: '600', color: c.primary },
   pressed: { opacity: 0.55 },
   channel: {
     flex: 1,
@@ -85,15 +81,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 13,
     overflow: 'hidden',
-    backgroundColor: '#edf3fa',
+    backgroundColor: c.surface,
     minHeight: 56,
     paddingBottom: 4,
   },
-  logo: { width: '100%', height: 36 },
+  logo: {
+    width: '100%',
+    height: 36,
+    backgroundColor: '#f3f3f5',
+    marginBottom: 4,
+  },
   number: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#34455d',
+    color: c.secondary,
     fontVariant: ['tabular-nums'],
   },
 })

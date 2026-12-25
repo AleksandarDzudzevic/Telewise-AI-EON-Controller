@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import type { DimensionValue } from 'react-native'
 import * as Store from 'expo-secure-store'
+import { ShortcutsPanel } from './src/ShortcutsPanel'
 import { KeyboardPanel } from './src/Keyboard'
 type IconName = keyof typeof Ionicons.glyphMap
 type Trial = {
@@ -293,6 +294,18 @@ export default function App() {
             )}
             {page === 'Remote' && (
               <>
+                {!trial && (
+                  <ShortcutsPanel
+                    launch={(app) => {
+                      if (!box.current?.launch(app))
+                        Alert.alert(
+                          'App launch unavailable',
+                          'This connection does not support Android TV app links.',
+                        )
+                    }}
+                    tune={(number) => box.current?.tune(number)}
+                  />
+                )}
                 <View style={s.row}>
                   {key('arrow-undo-outline', 'Back', 4, true)}
                   {key('home-outline', 'Home', 3, true)}
@@ -301,12 +314,12 @@ export default function App() {
                 <View style={s.pad}>
                   {(
                     [
-                      ['up', 19, 0, 32],
-                      ['left', 21, 32, 0],
-                      ['right', 22, 32, 64],
-                      ['down', 20, 64, 32],
+                      ['up', 19, 0, 32, 'chevron-up'],
+                      ['left', 21, 32, 0, 'chevron-back'],
+                      ['right', 22, 32, 64, 'chevron-forward'],
+                      ['down', 20, 64, 32, 'chevron-down'],
                     ] as const
-                  ).map(([direction, id, top, left]) => (
+                  ).map(([direction, id, top, left, icon]) => (
                     <Pressable
                       key={id}
                       accessibilityLabel={direction}
@@ -321,11 +334,7 @@ export default function App() {
                         pressed && s.pressed,
                       ]}
                     >
-                      <Ionicons
-                        name={('chevron-' + direction) as IconName}
-                        size={32}
-                        color="#daebff"
-                      />
+                      <Ionicons name={icon} size={32} color="#daebff" />
                     </Pressable>
                   ))}
                   <Pressable
@@ -573,8 +582,9 @@ const s = StyleSheet.create({
   deviceText: { fontWeight: '600', color: '#dce8f8', fontSize: 14 },
   dot: { height: 7, width: 7, borderRadius: 4 },
   content: {
-    padding: 20,
-    gap: 15,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 10,
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
@@ -593,8 +603,8 @@ const s = StyleSheet.create({
   },
   pad: {
     alignSelf: 'center',
-    width: '82%',
-    maxWidth: 300,
+    width: '73%',
+    maxWidth: 268,
     aspectRatio: 1,
     borderRadius: 300,
     backgroundColor: '#1b293b',
@@ -602,7 +612,7 @@ const s = StyleSheet.create({
     borderColor: '#304358',
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 5,
+    marginVertical: 2,
   },
   direction: {
     position: 'absolute',

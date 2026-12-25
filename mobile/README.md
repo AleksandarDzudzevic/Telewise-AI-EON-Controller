@@ -44,3 +44,11 @@ From live EON, tap **Time a guide route** and choose Timeline or Channel and dat
 The keyboard assumes TV input appends at the end. It tracks only the edits sent during the current keyboard session. If you change the TV text separately, reopen Keyboard and hold Delete until the TV field is clear.
 
 The phone stores a TLS identity and pins the paired box public key. The LG prototype uses unencrypted webOS WebSocket port 3000 and keeps its client key in secure storage. Use only on a trusted LAN. TVs requiring encrypted port 3001 need additional work. A ready connection does not confirm what is on screen. If either platform cannot control EON directly, pause before considering a bridge.
+
+## Remote shortcuts
+
+The YouTube and Spotify buttons request the installed Android TV apps through Android TV Remote app links. The box must support package launches. The protocol does not confirm that an app opened.
+
+On live EON TV, tap N1 (10), RTS 1 (1), Arena Sport 1 (101), Arena Sport 2 (102) or Nova S (9). Wait for the box to tune before switching again. These shortcuts send digits without OK. Return to live EON first if you are in another app, a menu or search. Custom channel numbering may differ.
+
+Channel numbers and logo images come from the [public Serbian EON guide](https://epg.sbb.rs/) on 25 December 2026. Logos belong to their respective owners. App icons use Font Awesome via Expo Vector Icons.

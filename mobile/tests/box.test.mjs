@@ -19,7 +19,7 @@ registerHooks({
         shortCircuit: true,
         url: 'data:text/javascript,' + encodeURIComponent(modules[name]),
       }
-    if (['./wire', './identity'].includes(name))
+    if (['./wire', './identity', './shortcuts'].includes(name))
       return next(name + '.ts', context)
     return next(name, context)
   },
@@ -119,10 +119,69 @@ test('cancelling during identity preparation prevents a late connection', async 
   const previous = socket
   let stopped = false
   await assert.rejects(
-    connect(host, true, (_, message) => {
-      if (message) stopped = true
-    }, () => stopped),
+    connect(
+      host,
+      true,
+      (_, message) => {
+        if (message) stopped = true
+      },
+      () => stopped,
+    ),
     /Cancelled/,
   )
   assert.equal(socket, previous)
+})
+
+test('launch apps and tune only the selected digits without an extra OK', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  globalThis.store.set('box.' + host, 'cc22010001')
+  const remote = await connect(host, false, () => {})
+  assert.equal(remote.launch('Spotify'), false)
+  await socket.receive({ 1: { 1: 615 } })
+  await socket.receive({ 40: { 1: 1 } })
+  for (const [name, pkg] of [
+    ['Spotify', 'com.spotify.tv.android'],
+    ['YouTube', 'com.google.android.youtube.tv'],
+  ]) {
+    assert.equal(remote.launch(name), true)
+    assert.equal(
+      Buffer.from(decode(socket.writes.at(-1)[90])[1]).toString(),
+      pkg,
+    )
+  }
+  for (const [channel, keys] of [
+    [10, [8, 7]],
+    [1, [8]],
+    [101, [8, 7, 8]],
+    [102, [8, 7, 9]],
+    [9, [16]],
+  ]) {
+    socket.writes.length = 0
+    remote.tune(channel)
+    remote.tune(102)
+    for (let i = 0; i < 4; i++) t.mock.timers.tick(120)
+    t.mock.timers.tick(1000)
+    assert.deepEqual(
+      socket.writes.map((m) => decode(m[10])[1]),
+      keys,
+    )
+  }
+  socket.writes.length = 0
+  remote.tune(102)
+  remote.close()
+  t.mock.timers.tick(500)
+  assert.equal(socket.writes.length, 1)
+})
+
+test('decline app shortcuts when the box did not negotiate app links', async () => {
+  globalThis.store.set('box.' + host, 'cc22010001')
+  const remote = await connect(host, false, () => {})
+  await socket.receive({ 1: { 1: 103 } })
+  await socket.receive({ 40: { 1: 1 } })
+  assert.equal(remote.launch('YouTube'), false)
+  assert.equal(
+    socket.writes.some((m) => m[90]),
+    false,
+  )
+  remote.close()
 })

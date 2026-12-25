@@ -1,3 +1,4 @@
+import { apps, digitKeys, type Channel } from './shortcuts'
 import { Buffer } from 'buffer'
 import Tcp from 'react-native-tcp-socket'
 import * as Store from 'expo-secure-store'
@@ -16,7 +17,8 @@ export async function connect(
   const pin = await Store.getItemAsync(pinKey)
   if (!pair && !pin) throw Error('Pair this box first')
   if (cancelled()) throw Error('Cancelled')
-  if (pair) update('Connecting', 'Preparing phone. First setup may take a minute.')
+  if (pair)
+    update('Connecting', 'Preparing phone. First setup may take a minute.')
   const options = {
     host,
     port: pair ? 6467 : 6466,
@@ -34,6 +36,11 @@ export async function connect(
     field = 0,
     focusedIme = false,
     focusedField = false
+  let digitTimer: ReturnType<typeof setTimeout> | undefined
+  function cancelDigits() {
+    clearTimeout(digitTimer)
+    digitTimer = undefined
+  }
   const socket = Tcp.connectTLS(options)
   const timeout = setTimeout(
     () => close('Connection timed out'),
@@ -41,7 +48,9 @@ export async function connect(
   )
   function close(reason?: string) {
     if (!active) return
+    cancelDigits()
     active = false
+    ready = false
     clearTimeout(timeout)
     socket.destroy()
     update('Offline', reason)
@@ -100,8 +109,10 @@ export async function connect(
     // The focused field takes precedence over delayed batch-edit counters.
     if (msg[20] instanceof Uint8Array) {
       const focus = decode(msg[20])
-      ime = focus[1] instanceof Uint8Array ? Number(decode(focus[1])[1] ?? 0) : 0
-      field = focus[2] instanceof Uint8Array ? Number(decode(focus[2])[1] ?? 0) : 0
+      ime =
+        focus[1] instanceof Uint8Array ? Number(decode(focus[1])[1] ?? 0) : 0
+      field =
+        focus[2] instanceof Uint8Array ? Number(decode(focus[2])[1] ?? 0) : 0
       focusedIme = ime !== 0
       focusedField = field !== 0
     }
@@ -149,10 +160,30 @@ export async function connect(
       waiting = false
       send({ 40: { 1: digest } })
     },
+    launch(app: keyof typeof apps) {
+      if (!ready || !(features & 512)) return false
+      cancelDigits()
+      send({ 90: { 1: apps[app] } })
+      return true
+    },
+    tune(channel: Channel) {
+      if (!ready || digitTimer) return
+      const digits = digitKeys(channel)
+      function next() {
+        digitTimer = undefined
+        const key = digits.shift()
+        if (!ready || key === undefined) return
+        send({ 10: { 1: key, 2: 3 } })
+        digitTimer = setTimeout(next, digits.length ? 120 : 850)
+      }
+      next()
+    },
     key(key: number) {
+      cancelDigits()
       if (ready) send({ 10: { 1: key, 2: 3 } })
     },
     text(text: string) {
+      cancelDigits()
       if (ready && text.length)
         send({
           21: {
